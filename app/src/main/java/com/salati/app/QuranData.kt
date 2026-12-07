@@ -143,7 +143,6 @@ fun QuranReaderSection(
     val scope = rememberCoroutineScope()
     var readerOpen by remember { mutableStateOf(false) }
     var readingTheme by remember { mutableStateOf(prefs.getString("qiyam_reader_theme", "dark") ?: "dark") }
-    var readAyahKeys by remember { mutableStateOf(prefs.getStringSet("qiyam_active_ayah_keys", emptySet())?.toSet() ?: emptySet()) }
     var showReadingHelp by remember { mutableStateOf(false) }
     var showAyahReflection by remember { mutableStateOf(false) }
     var showPositionPicker by remember { mutableStateOf(false) }
@@ -151,18 +150,15 @@ fun QuranReaderSection(
     var jumpAyahInput by remember { mutableStateOf(selectedAyah.toString()) }
     var fontSizeSp by remember { mutableFloatStateOf(prefs.getFloat("qiyam_reader_font_size", 36f).coerceIn(28f, 48f)) }
 
-    fun navigateToPosition(surahNumber: Int, ayahNumber: Int, markAsRead: Boolean = true) {
+    fun navigateToPosition(surahNumber: Int, ayahNumber: Int) {
         val targetSurah = surahs.firstOrNull { it.number == surahNumber } ?: return
         val targetAyah = ayahNumber.coerceIn(1, targetSurah.ayahs.size)
         selectedNumber = targetSurah.number
         selectedAyah = targetAyah
-        val key = "${targetSurah.number}:$targetAyah"
-        if (markAsRead) readAyahKeys = readAyahKeys + key
         val editor = prefs.edit()
             .putInt("quran_surah_number", targetSurah.number)
             .putString("quran_surah", targetSurah.name)
             .putString("quran_ayah", targetAyah.toString())
-        if (markAsRead) editor.putStringSet("qiyam_active_ayah_keys", readAyahKeys)
         editor.apply()
         onPositionSelected(targetSurah.number, targetSurah.name, targetAyah)
     }
@@ -297,14 +293,11 @@ fun QuranReaderSection(
                         }
                         val hasSavedSession = prefs.getBoolean("qiyam_resume_position", true) &&
                             prefs.contains("qiyam_active_start_surah_name") &&
-                            (prefs.getStringSet("qiyam_active_ayah_keys", emptySet())?.isNotEmpty() == true)
+                            (prefs.getBoolean("qiyam_active_session", false) ||
+                                prefs.getStringSet("qiyam_active_ayah_keys", emptySet())?.isNotEmpty() == true)
                         Button(onClick = {
                             if (!hasSavedSession) {
-                                readAyahKeys = setOf("${current.number}:${selectedAyah}")
-                                prefs.edit().putStringSet("qiyam_active_ayah_keys", readAyahKeys).apply()
                                 onSessionStart?.invoke(current.number, current.name, selectedAyah)
-                            } else {
-                                readAyahKeys = prefs.getStringSet("qiyam_active_ayah_keys", emptySet())?.toSet() ?: emptySet()
                             }
                             readerOpen = true
                         }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF164B3A))) {
@@ -555,7 +548,7 @@ fun QuranReaderSection(
                                 TextButton(
                                     enabled = jumpSurah != null && jumpAyahInput.toIntOrNull()?.let { it in 1..jumpSurah.ayahs.size } == true,
                                     onClick = {
-                                        navigateToPosition(jumpSurahNumber, jumpAyahInput.toInt(), false)
+                                        navigateToPosition(jumpSurahNumber, jumpAyahInput.toInt())
                                         showPositionPicker = false
                                     }
                                 ) { Text("انتقال") }
