@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -143,7 +144,50 @@ fun QuranReaderSection(
     var readerOpen by remember { mutableStateOf(false) }
     var readingTheme by remember { mutableStateOf(prefs.getString("qiyam_reader_theme", "dark") ?: "dark") }
     var readAyahKeys by remember { mutableStateOf(prefs.getStringSet("qiyam_active_ayah_keys", emptySet())?.toSet() ?: emptySet()) }
-    var milestoneMessage by remember { mutableStateOf<String?>(null) }
+    var showReadingHelp by remember { mutableStateOf(false) }
+    var showAyahReflection by remember { mutableStateOf(false) }
+    var showPositionPicker by remember { mutableStateOf(false) }
+    var jumpSurahNumber by remember { mutableIntStateOf(selectedNumber) }
+    var jumpAyahInput by remember { mutableStateOf(selectedAyah.toString()) }
+    var fontSizeSp by remember { mutableFloatStateOf(prefs.getFloat("qiyam_reader_font_size", 36f).coerceIn(28f, 48f)) }
+
+    fun navigateToPosition(surahNumber: Int, ayahNumber: Int, markAsRead: Boolean = true) {
+        val targetSurah = surahs.firstOrNull { it.number == surahNumber } ?: return
+        val targetAyah = ayahNumber.coerceIn(1, targetSurah.ayahs.size)
+        selectedNumber = targetSurah.number
+        selectedAyah = targetAyah
+        val key = "${targetSurah.number}:$targetAyah"
+        if (markAsRead) readAyahKeys = readAyahKeys + key
+        val editor = prefs.edit()
+            .putInt("quran_surah_number", targetSurah.number)
+            .putString("quran_surah", targetSurah.name)
+            .putString("quran_ayah", targetAyah.toString())
+        if (markAsRead) editor.putStringSet("qiyam_active_ayah_keys", readAyahKeys)
+        editor.apply()
+        onPositionSelected(targetSurah.number, targetSurah.name, targetAyah)
+    }
+
+    fun moveAyah(direction: Int) {
+        val currentSurah = surahs.firstOrNull { it.number == selectedNumber } ?: return
+        var nextSurahNumber = selectedNumber
+        var nextAyahNumber = selectedAyah
+        if (direction > 0) {
+            if (selectedAyah < currentSurah.ayahs.size) nextAyahNumber++
+            else if (selectedNumber < 114) {
+                nextSurahNumber++
+                nextAyahNumber = 1
+            }
+        } else {
+            if (selectedAyah > 1) nextAyahNumber--
+            else if (selectedNumber > 1) {
+                nextSurahNumber--
+                nextAyahNumber = surahs.firstOrNull { it.number == nextSurahNumber }?.ayahs?.size ?: 1
+            }
+        }
+        if (nextSurahNumber != selectedNumber || nextAyahNumber != selectedAyah) {
+            navigateToPosition(nextSurahNumber, nextAyahNumber)
+        }
+    }
 
     fun load(force: Boolean = false) {
         scope.launch {
@@ -251,23 +295,13 @@ fun QuranReaderSection(
                                 }, label = { Text(label) })
                             }
                         }
-                        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFD6E5D7))) {
-                            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("فضل قيام الليل", color = Color(0xFF164B3A), fontWeight = FontWeight.Bold)
-                                Text("أَفْضَلُ الصَّلَاةِ بَعْدَ الْفَرِيضَةِ صَلَاةُ اللَّيْلِ.")
-                                Text("صحيح مسلم، حديث ١١٦٣", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
-                            }
-                        }
                         val hasSavedSession = prefs.getBoolean("qiyam_resume_position", true) &&
                             prefs.contains("qiyam_active_start_surah_name") &&
                             (prefs.getStringSet("qiyam_active_ayah_keys", emptySet())?.isNotEmpty() == true)
                         Button(onClick = {
                             if (!hasSavedSession) {
                                 readAyahKeys = setOf("${current.number}:${selectedAyah}")
-                                prefs.edit().putStringSet("qiyam_active_ayah_keys", readAyahKeys)
-                                    .remove("qiyam_milestone_shown_10")
-                                    .remove("qiyam_milestone_shown_100")
-                                    .remove("qiyam_milestone_shown_1000").apply()
+                                prefs.edit().putStringSet("qiyam_active_ayah_keys", readAyahKeys).apply()
                                 onSessionStart?.invoke(current.number, current.name, selectedAyah)
                             } else {
                                 readAyahKeys = prefs.getStringSet("qiyam_active_ayah_keys", emptySet())?.toSet() ?: emptySet()
@@ -325,9 +359,24 @@ fun QuranReaderSection(
             Surface(Modifier.fillMaxSize(), color = pageBackground) {
                 Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.SpaceBetween) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("مصحف قيام الليل", color = pageForeground, style = MaterialTheme.typography.titleMedium)
-                        if (prefs.getString("qiyam_count_mode", "hidden") == "always") {
-                            Text("الآيات التي مررت بها في هذه الجلسة: ${readAyahKeys.size}", color = pageForeground.copy(alpha = .72f), style = MaterialTheme.typography.bodySmall)
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text("مصحف قيام الليل", color = pageForeground, style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    "${activeSurah?.name.orEmpty()} — الآية ${activeAyah?.number ?: selectedAyah}",
+                                    color = pageForeground.copy(alpha = .78f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                            TextButton(onClick = {
+                                jumpSurahNumber = selectedNumber
+                                jumpAyahInput = selectedAyah.toString()
+                                showPositionPicker = true
+                            }) { Text("اختيار موضع", color = accent) }
                         }
                     }
                     Box(
@@ -337,38 +386,10 @@ fun QuranReaderSection(
                                 onDragStart = { totalDrag = 0f },
                                 onHorizontalDrag = { _, amount -> totalDrag += amount },
                                 onDragEnd = {
-                                    // A physical right swipe advances to the next ayah in RTL reading.
-                                    if (totalDrag > 55f) {
-                                        if (activeSurah != null && selectedAyah < activeSurah.ayahs.size) selectedAyah++
-                                        else if (selectedNumber < 114) { selectedNumber++; selectedAyah = 1 }
-                                    } else if (totalDrag < -55f) {
-                                        if (selectedAyah > 1) selectedAyah--
-                                        else if (selectedNumber > 1) { selectedNumber--; selectedAyah = surahs.firstOrNull { it.number == selectedNumber }?.ayahs?.size ?: 1 }
-                                    }
+                                    // سحب الإصبع يمينًا ينقل إلى الآية التالية، ويسارًا إلى السابقة.
+                                    if (totalDrag > 55f) moveAyah(1)
+                                    else if (totalDrag < -55f) moveAyah(-1)
                                     totalDrag = 0f
-                                    val name = surahs.firstOrNull { it.number == selectedNumber }?.name.orEmpty()
-                                    readAyahKeys = readAyahKeys + "${selectedNumber}:${selectedAyah}"
-                                    val countNow = readAyahKeys.size
-                                    prefs.edit().putInt("quran_surah_number", selectedNumber).putString("quran_surah", name).putString("quran_ayah", selectedAyah.toString()).putStringSet("qiyam_active_ayah_keys", readAyahKeys).apply()
-                                    if (prefs.getString("qiyam_count_mode", "hidden") == "milestones") {
-                                        val checkpoints = listOf(
-                                            Triple(10, "qiyam_milestone_10", "عشر آيات"),
-                                            Triple(100, "qiyam_milestone_100", "مائة آية"),
-                                            Triple(1000, "qiyam_milestone_1000", "ألف آية")
-                                        )
-                                        val reached = checkpoints.firstOrNull { (number, key, _) ->
-                                            countNow == number && prefs.getBoolean(key, true) && !prefs.getBoolean("qiyam_milestone_shown_${number}", false)
-                                        }
-                                        if (reached != null) {
-                                            milestoneMessage = when (reached.first) {
-                                                10 -> "قال رسول الله ﷺ: «مَن قام بعشر آيات لم يُكتب من الغافلين»."
-                                                100 -> "قال رسول الله ﷺ: «ومَن قام بمائة آية كُتب من القانتين»."
-                                                else -> "قال رسول الله ﷺ: «ومَن قام بألف آية كُتب من المقنطرين»."
-                                            } + "\n\nهذا تذكير بالفضل، وليس هدفًا أو حكمًا على قبول العمل."
-                                            prefs.edit().putBoolean("qiyam_milestone_shown_${reached.first}", true).apply()
-                                        }
-                                    }
-                                    onPositionSelected(selectedNumber, name, selectedAyah)
                                 },
                                 onDragCancel = { totalDrag = 0f }
                             )
@@ -382,18 +403,138 @@ fun QuranReaderSection(
                                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 18.dp)
                             ) {
                                 Text(activeSurah?.name.orEmpty(), color = accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
-                                Text(activeAyah.text, color = pageForeground, textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineLarge, lineHeight = MaterialTheme.typography.headlineLarge.lineHeight)
+                                Text(
+                                    activeAyah.text,
+                                    color = pageForeground,
+                                    textAlign = TextAlign.Center,
+                                    style = MaterialTheme.typography.headlineLarge.copy(
+                                        fontSize = fontSizeSp.sp,
+                                        lineHeight = (fontSizeSp * 1.8f).sp
+                                    )
+                                )
 
                             }
                         }
                     }
-                    if (milestoneMessage != null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        QuranAyahAudioControls(
+                            globalAyahNumber = quranGlobalAyahIndex(selectedNumber, selectedAyah),
+                            foreground = pageForeground,
+                            accent = accent
+                        )
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            OutlinedButton(onClick = { moveAyah(-1) }) { Text("الآية السابقة", color = pageForeground) }
+                            OutlinedButton(onClick = { moveAyah(1) }) { Text("الآية التالية", color = pageForeground) }
+                        }
+                        Text(
+                            "اسحب يمينًا للآية التالية، ويسارًا للسابقة.",
+                            modifier = Modifier.fillMaxWidth(),
+                            color = pageForeground.copy(alpha = 0.65f),
+                            style = MaterialTheme.typography.labelSmall,
+                            textAlign = TextAlign.Center
+                        )
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { showReadingHelp = true },
+                                modifier = Modifier.weight(1f)
+                            ) { Text("مساعدة القراءة") }
+                            OutlinedButton(
+                                onClick = { showAyahReflection = true },
+                                modifier = Modifier.weight(1f)
+                            ) { Text("تدبّر الآية") }
+                        }
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    if (fontSizeSp > 28f) fontSizeSp -= 2f
+                                    prefs.edit().putFloat("qiyam_reader_font_size", fontSizeSp).apply()
+                                }
+                            ) { Text("أ−", color = accent) }
+                            Text("حجم الخط", color = pageForeground, modifier = Modifier.padding(top = 10.dp))
+                            TextButton(
+                                onClick = {
+                                    if (fontSizeSp < 48f) fontSizeSp += 2f
+                                    prefs.edit().putFloat("qiyam_reader_font_size", fontSizeSp).apply()
+                                }
+                            ) { Text("أ+", color = accent) }
+                        }
+                    }
+                    if (showReadingHelp) QuranReadingHelpDialog { showReadingHelp = false }
+                    if (showAyahReflection && activeSurah != null && activeAyah != null) {
+                        QuranAyahReflectionDialog(
+                            prefs = prefs,
+                            surahNumber = activeSurah.number,
+                            surahName = activeSurah.name,
+                            ayahNumber = activeAyah.number
+                        ) { showAyahReflection = false }
+                    }
+                    if (showPositionPicker) {
+                        var pickerMenuExpanded by remember { mutableStateOf(false) }
+                        val jumpSurah = surahs.firstOrNull { it.number == jumpSurahNumber }
                         AlertDialog(
-                            onDismissRequest = { milestoneMessage = null },
-                            title = { Text("فضل قيام الليل") },
-                            text = { Text(milestoneMessage.orEmpty()) },
-                            confirmButton = { TextButton(onClick = { milestoneMessage = null }) { Text("متابعة القراءة") } },
-                            containerColor = Color(0xFFF6F2E9)
+                            onDismissRequest = { showPositionPicker = false },
+                            title = { Text("الانتقال إلى موضع") },
+                            text = {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(
+                                        onClick = { pickerMenuExpanded = true },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(jumpSurah?.let { "${it.number}. ${it.name}" } ?: "اختر السورة")
+                                    }
+                                    DropdownMenu(
+                                        expanded = pickerMenuExpanded,
+                                        onDismissRequest = { pickerMenuExpanded = false },
+                                        modifier = Modifier.heightIn(max = 360.dp)
+                                    ) {
+                                        surahs.forEach { item ->
+                                            DropdownMenuItem(
+                                                text = { Text("${item.number}. ${item.name}") },
+                                                onClick = {
+                                                    jumpSurahNumber = item.number
+                                                    jumpAyahInput = "1"
+                                                    pickerMenuExpanded = false
+                                                }
+                                            )
+                                        }
+                                    }
+                                    OutlinedTextField(
+                                        value = jumpAyahInput,
+                                        onValueChange = { jumpAyahInput = it.filter(Char::isDigit).take(4) },
+                                        label = { Text("رقم الآية") },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true
+                                    )
+                                    if (jumpSurah != null) {
+                                        Text(
+                                            "عدد آيات السورة: ${jumpSurah.ayahs.size}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = Color.Gray
+                                        )
+                                    }
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(
+                                    enabled = jumpSurah != null && jumpAyahInput.toIntOrNull()?.let { it in 1..jumpSurah.ayahs.size } == true,
+                                    onClick = {
+                                        navigateToPosition(jumpSurahNumber, jumpAyahInput.toInt(), false)
+                                        showPositionPicker = false
+                                    }
+                                ) { Text("انتقال") }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showPositionPicker = false }) { Text("إلغاء") }
+                            }
                         )
                     }
                     Button(onClick = {
