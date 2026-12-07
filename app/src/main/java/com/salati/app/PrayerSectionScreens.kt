@@ -132,93 +132,59 @@ fun QiyamSunnahLearningScreen() {
 
 @Composable
 fun QiyamSessionSettingsScreen(prefs: SharedPreferences, onStart: () -> Unit) {
-    var countMode by remember { mutableStateOf(prefs.getString("qiyam_count_mode", "hidden") ?: "hidden") }
-    var show10 by remember { mutableStateOf(prefs.getBoolean("qiyam_milestone_10", true)) }
-    var show100 by remember { mutableStateOf(prefs.getBoolean("qiyam_milestone_100", true)) }
-    var show1000 by remember { mutableStateOf(prefs.getBoolean("qiyam_milestone_1000", true)) }
     var focusReminder by remember { mutableStateOf(prefs.getBoolean("qiyam_focus_reminder", true)) }
     var resumePosition by remember { mutableStateOf(prefs.getBoolean("qiyam_resume_position", true)) }
     var showFocusDialog by remember { mutableStateOf(false) }
+
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Card(colors = CardDefaults.cardColors(containerColor = SectionPale)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("تهيئة جلسة قيام الليل", color = SectionGreen, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
-                Text("اختر طريقة العرض التي تريحك. يمكنك تغيير هذه الاختيارات قبل أي جلسة.")
+                Text("تهيئة وقت القراءة", color = SectionGreen, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+                Text("اختيارات بسيطة تساعدك على الهدوء، من غير أهداف أو عدّادات للآيات.")
             }
         }
         Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("عداد الآيات", color = SectionGreen, fontWeight = FontWeight.Bold)
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    RadioButton(selected = countMode == "hidden", onClick = { countMode = "hidden"; prefs.edit().putString("qiyam_count_mode", countMode).apply() })
-                    Text("إخفاء العدد")
-                }
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    RadioButton(selected = countMode == "always", onClick = { countMode = "always"; prefs.edit().putString("qiyam_count_mode", countMode).apply() })
-                    Text("إظهار العدد أثناء القراءة")
-                }
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    RadioButton(selected = countMode == "milestones", onClick = { countMode = "milestones"; prefs.edit().putString("qiyam_count_mode", countMode).apply() })
-                    Text("تذكير عند محطات مختارة")
-                }
-                if (countMode == "milestones") {
-                    HorizontalDivider()
-                    Text("اختر المحطات التي تريد تذكيرك بفضلها", fontWeight = FontWeight.SemiBold)
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Checkbox(show10, { show10 = it; prefs.edit().putBoolean("qiyam_milestone_10", it).apply() })
-                        Text("عشر آيات")
-                    }
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Checkbox(show100, { show100 = it; prefs.edit().putBoolean("qiyam_milestone_100", it).apply() })
-                        Text("مائة آية")
-                    }
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Checkbox(show1000, { show1000 = it; prefs.edit().putBoolean("qiyam_milestone_1000", it).apply() })
-                        Text("ألف آية")
-                    }
-                    Text("هذه تذكيرات بالفضل وليست أهدافًا أو تحديات، ولن نعرض عدد الآيات المتبقية.", color = Color(0xFF756A55), style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
-        Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("تهيئة القراءة", color = SectionGreen, fontWeight = FontWeight.Bold)
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Checkbox(focusReminder, { focusReminder = it; prefs.edit().putBoolean("qiyam_focus_reminder", it).apply() })
+                    Checkbox(focusReminder, { focusReminder = it })
                     Text("تذكيري بتقليل المشتتات قبل القراءة")
                 }
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Checkbox(resumePosition, { resumePosition = it; prefs.edit().putBoolean("qiyam_resume_position", it).apply() })
+                    Checkbox(resumePosition, { resumePosition = it })
                     Text("استكمال موضع القراءة السابق تلقائيًا")
                 }
-                Text("التطبيق لا يفعّل وضع الطيران أو عدم الإزعاج تلقائيًا؛ يمكنك تفعيلهما بنفسك من إعدادات الهاتف.", color = Color(0xFF756A55), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    "يمكنك تفعيل وضع عدم الإزعاج أو وضع الطيران يدويًا. التطبيق لا يغيّر إعدادات الهاتف نيابة عنك.",
+                    color = Color(0xFF756A55),
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
         }
-        Button(onClick = {
-            prefs.edit()
-                .putString("qiyam_count_mode", countMode)
-                .putBoolean("qiyam_milestone_10", show10)
-                .putBoolean("qiyam_milestone_100", show100)
-                .putBoolean("qiyam_milestone_1000", show1000)
-                .putBoolean("qiyam_focus_reminder", focusReminder)
-                .putBoolean("qiyam_resume_position", resumePosition)
-                .apply()
-            if (focusReminder) showFocusDialog = true else onStart()
-        }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = SectionGreen)) {
-            Text("الانتقال إلى المصحف")
-        }
+        Button(
+            onClick = {
+                prefs.edit()
+                    .putBoolean("qiyam_focus_reminder", focusReminder)
+                    .putBoolean("qiyam_resume_position", resumePosition)
+                    .apply()
+                if (focusReminder) showFocusDialog = true else onStart()
+            },
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = SectionGreen)
+        ) { Text("الانتقال إلى المصحف") }
     }
+
     if (showFocusDialog) {
         AlertDialog(
             onDismissRequest = { showFocusDialog = false },
             title = { Text("تهيئة وقت القراءة") },
-            text = { Text("خذ لحظة لتقليل المشتتات. يمكنك تفعيل وضع عدم الإزعاج أو وضع الطيران يدويًا إذا كان ذلك مناسبًا لك.") },
+            text = { Text("خذ لحظة لتقليل المشتتات. أوقف ما يشغلك، ويمكنك تفعيل وضع عدم الإزعاج أو وضع الطيران يدويًا إذا كان مناسبًا لك.") },
             confirmButton = {
                 TextButton(onClick = { showFocusDialog = false; onStart() }) { Text("متابعة إلى المصحف") }
             },
             dismissButton = {
                 TextButton(onClick = { showFocusDialog = false }) { Text("رجوع للإعدادات") }
-            }
+            },
+            containerColor = Color(0xFFF6F2E9)
         )
     }
 }
@@ -230,56 +196,76 @@ fun QiyamSessionFinishScreen(prefs: SharedPreferences, onSaved: () -> Unit = {})
     var witr by remember(today) { mutableStateOf(false) }
     var reflection by remember(today) { mutableStateOf("") }
     var saved by remember(today) { mutableStateOf(false) }
-    val verses = maxOf(prefs.getInt("qiyam_active_verses", 0), prefs.getStringSet("qiyam_active_ayah_keys", emptySet())?.size ?: 0).coerceAtLeast(0)
     val fromSurah = prefs.getString("qiyam_active_start_surah_name", "") ?: ""
     val fromAyah = prefs.getInt("qiyam_active_start_ayah", 0)
     val toSurah = prefs.getString("qiyam_active_end_surah_name", "") ?: ""
     val toAyah = prefs.getInt("qiyam_active_end_ayah", 0)
-    val reward = when {
-        verses >= 1000 -> "عدد الآيات المسجّل بلغ ألف آية؛ ورد في الحديث وصف «المقنطرين»."
-        verses >= 100 -> "عدد الآيات المسجّل بلغ مئة آية؛ ورد في الحديث وصف «القانتين»."
-        verses >= 10 -> "عدد الآيات المسجّل بلغ عشر آيات؛ ورد في الحديث: «لم يُكتب من الغافلين»."
-        else -> "سجّلت $verses آية في هذه الجلسة. ما تيسر من القيام خير، ويمكنك الزيادة أو التوقف بحسب استطاعتك."
-    }
+
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Card(colors = CardDefaults.cardColors(containerColor = SectionPale)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text("إنهاء جلسة قيام الليل", color = SectionGreen, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
                 Text("موضع القراءة: $fromSurah، من الآية $fromAyah إلى $toSurah، الآية $toAyah")
                 Text("قال رسول الله ﷺ: «مَن قام بعشر آيات لم يُكتب من الغافلين، ومن قام بمئة آية كُتب من القانتين، ومن قام بألف آية كُتب من المقنطرين».")
-                Text("سنن أبي داود (1398)، صحيح الألباني.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
-                Text("هذا الحديث للتذكير بفضل قيام الليل بالقرآن، وليس لتقييم الجلسة أو الحكم على قبول العمل.")
+                Text("سنن أبي داود (1398)، وصححه الألباني.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                Text("هذا تذكير بفضل قيام الليل بالقرآن، وليس مقياسًا للجلسة أو حكمًا على قبول العمل.")
             }
         }
         if (!saved) {
-            OutlinedTextField(value = rakats, onValueChange = { rakats = it.filter(Char::isDigit).take(2) }, label = { Text("عدد الركعات") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(
+                value = rakats,
+                onValueChange = { rakats = it.filter(Char::isDigit).take(2) },
+                label = { Text("عدد الركعات (اختياري)") },
+                modifier = Modifier.fillMaxWidth()
+            )
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Checkbox(checked = witr, onCheckedChange = { witr = it })
                 Text("صليت الوتر")
             }
-            OutlinedTextField(value = reflection, onValueChange = { reflection = it }, label = { Text("كيف كان شعورك بعد الجلسة؟ (اختياري)") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-            Button(onClick = {
-                val key = "qiyam_sessions_" + today
-                val count = prefs.getInt(key, 0) + 1
-                val editor = prefs.edit().putInt(key, count)
-                    .putInt("qiyam_rakats_" + today, prefs.getInt("qiyam_rakats_" + today, 0) + (rakats.toIntOrNull() ?: 0))
-                    .putBoolean("qiyam_witr_" + today, prefs.getBoolean("qiyam_witr_" + today, false) || witr)
-                    .putInt("qiyam_verses_" + today, prefs.getInt("qiyam_verses_" + today, 0) + verses)
-                val history = prefs.getString("qiyam_session_history", "[]") ?: "[]"
-                val array = try { org.json.JSONArray(history) } catch (_: Exception) { org.json.JSONArray() }
-                array.put(org.json.JSONObject()
-                    .put("date", today).put("verses", verses)
-                    .put("surah", if (fromSurah == toSurah) fromSurah else "$fromSurah إلى $toSurah")
-                    .put("fromAyah", fromAyah).put("toAyah", toAyah).put("stopAyah", toAyah)
-                    .put("rakats", rakats.toIntOrNull() ?: 0).put("witr", witr).put("reflection", reflection.trim()))
-                editor.putString("qiyam_session_history", array.toString())
-                    .remove("qiyam_active_verses").remove("qiyam_active_start").remove("qiyam_active_end")
-                    .remove("qiyam_active_start_surah_name").remove("qiyam_active_start_ayah")
-                    .remove("qiyam_active_end_surah_name").remove("qiyam_active_end_ayah")
-                    .remove("qiyam_active_ayah_keys").apply()
-                saved = true
-                onSaved()
-            }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = SectionGreen)) { Text("حفظ الجلسة") }
+            OutlinedTextField(
+                value = reflection,
+                onValueChange = { reflection = it },
+                label = { Text("ملاحظة شخصية (اختياري)") },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2
+            )
+            Button(
+                onClick = {
+                    val key = "qiyam_sessions_" + today
+                    val count = prefs.getInt(key, 0) + 1
+                    val editor = prefs.edit()
+                        .putInt(key, count)
+                        .putInt("qiyam_rakats_" + today, prefs.getInt("qiyam_rakats_" + today, 0) + (rakats.toIntOrNull() ?: 0))
+                        .putBoolean("qiyam_witr_" + today, prefs.getBoolean("qiyam_witr_" + today, false) || witr)
+                    val history = prefs.getString("qiyam_session_history", "[]") ?: "[]"
+                    val array = try { org.json.JSONArray(history) } catch (_: Exception) { org.json.JSONArray() }
+                    array.put(
+                        org.json.JSONObject()
+                            .put("date", today)
+                            .put("surah", if (fromSurah == toSurah) fromSurah else "$fromSurah إلى $toSurah")
+                            .put("fromAyah", fromAyah)
+                            .put("toAyah", toAyah)
+                            .put("stopAyah", toAyah)
+                            .put("rakats", rakats.toIntOrNull() ?: 0)
+                            .put("witr", witr)
+                            .put("reflection", reflection.trim())
+                    )
+                    editor.putString("qiyam_session_history", array.toString())
+                        .remove("qiyam_active_verses")
+                        .remove("qiyam_active_start")
+                        .remove("qiyam_active_end")
+                        .remove("qiyam_active_start_surah_name")
+                        .remove("qiyam_active_start_ayah")
+                        .remove("qiyam_active_end_surah_name")
+                        .remove("qiyam_active_end_ayah")
+                        .remove("qiyam_active_ayah_keys")
+                        .apply()
+                    saved = true
+                    onSaved()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = SectionGreen)
+            ) { Text("حفظ الجلسة") }
         } else {
             Text("تم حفظ الجلسة.")
         }
