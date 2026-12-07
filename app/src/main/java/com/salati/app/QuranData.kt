@@ -311,26 +311,12 @@ fun QuranReaderSection(
                             Text(if (hasSavedSession) "استكمال الجلسة المحفوظة" else "ابدأ القراءة")
                         }
                     } else {
-                        Text("اضغط على أي آية لتثبيت موضع القراءة الحالي.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF5F665F))
-                        Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            current.ayahs.forEach { ayah ->
-                                Surface(color = if (ayah.number == selectedAyah) Color(0xFFD6E5D7) else MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.medium) {
-                                    Column(Modifier.fillMaxWidth().clickable {
-                                        selectedAyah = ayah.number
-                                        prefs.edit().putInt("quran_surah_number", current.number).putString("quran_surah", current.name).putString("quran_ayah", ayah.number.toString()).apply()
-                                        onPositionSelected(current.number, current.name, ayah.number)
-                                    }.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                        Text("الآية ${ayah.number}", color = Color(0xFF164B3A), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                                        Text(ayah.text, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-                                    }
-                                }
-                            }
-                        }
+                        Text("اختر آية من الفهرس لتستمع إليها أو تكتب ملاحظة تدبّر.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF5F665F))
                         val selectedAyahData = current.ayahs.firstOrNull { it.number == selectedAyah }
                         if (selectedAyahData != null) {
                             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE5EBDD))) {
                                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text("مساعدة للآية المحددة", color = Color(0xFF164B3A), fontWeight = FontWeight.Bold)
+                                    Text("الآية المختارة: ${selectedAyahData.number}", color = Color(0xFF164B3A), fontWeight = FontWeight.Bold)
                                     QuranAyahAudioControls(
                                         globalAyahNumber = quranGlobalAyahIndex(current.number, selectedAyahData.number),
                                         foreground = Color(0xFF164B3A),
@@ -348,6 +334,20 @@ fun QuranReaderSection(
                                             onClick = { showAyahReflection = true },
                                             modifier = Modifier.weight(1f)
                                         ) { Text("تدبّر الآية") }
+                                    }
+                                }
+                            }
+                        }
+                        Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            current.ayahs.forEach { ayah ->
+                                Surface(color = if (ayah.number == selectedAyah) Color(0xFFD6E5D7) else MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.medium) {
+                                    Column(Modifier.fillMaxWidth().clickable {
+                                        selectedAyah = ayah.number
+                                        prefs.edit().putInt("quran_surah_number", current.number).putString("quran_surah", current.name).putString("quran_ayah", ayah.number.toString()).apply()
+                                        onPositionSelected(current.number, current.name, ayah.number)
+                                    }.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Text("الآية ${ayah.number}", color = Color(0xFF164B3A), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                        Text(ayah.text, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
                                     }
                                 }
                             }
