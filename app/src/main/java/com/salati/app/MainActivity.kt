@@ -954,28 +954,28 @@ fun SalatiScreen(onFirstLaunchAccepted: () -> Unit = {}, initialRoute: String? =
                     QuranReaderSection(
                         prefs = prefs, context = context, verseByVerse = true, showSearch = false,
                         onSessionStart = { surahNumber, surahName, ayahNumber ->
-                            val global = quranGlobalAyahIndex(surahNumber, ayahNumber)
-                            prefs.edit().putInt("qiyam_active_start", global).putInt("qiyam_active_end", global)
-                                .putInt("qiyam_active_verses", 1)
-                                .putInt("qiyam_active_start_surah", surahNumber).putInt("qiyam_active_start_ayah", ayahNumber)
+                            prefs.edit()
+                                .putBoolean("qiyam_active_session", true)
+                                .putInt("qiyam_active_start_surah", surahNumber)
+                                .putInt("qiyam_active_start_ayah", ayahNumber)
                                 .putString("qiyam_active_start_surah_name", surahName)
-                                .putInt("qiyam_active_end_surah", surahNumber).putInt("qiyam_active_end_ayah", ayahNumber)
-                                .putString("qiyam_active_end_surah_name", surahName).apply()
+                                .putInt("qiyam_active_end_surah", surahNumber)
+                                .putInt("qiyam_active_end_ayah", ayahNumber)
+                                .putString("qiyam_active_end_surah_name", surahName)
+                                .apply()
                             qiyamRefresh++
                         },
                         onPositionSelected = { surahNumber, surahName, ayahNumber ->
-                            val global = quranGlobalAyahIndex(surahNumber, ayahNumber)
-                            val uniqueReadCount = prefs.getStringSet("qiyam_active_ayah_keys", emptySet())?.size ?: 1
-                            prefs.edit().putInt("qiyam_active_end", global).putInt("qiyam_active_verses", uniqueReadCount)
-                                .putInt("qiyam_active_end_surah", surahNumber).putInt("qiyam_active_end_ayah", ayahNumber)
-                                .putString("qiyam_active_end_surah_name", surahName).apply()
+                            prefs.edit()
+                                .putInt("qiyam_active_end_surah", surahNumber)
+                                .putInt("qiyam_active_end_ayah", ayahNumber)
+                                .putString("qiyam_active_end_surah_name", surahName)
+                                .apply()
                             qiyamRefresh++
                         },
                         onSessionFinish = {
-                             val readCount = prefs.getStringSet("qiyam_active_ayah_keys", emptySet())?.size ?: 0
-                             prefs.edit().putInt("qiyam_active_verses", readCount.coerceAtLeast(1)).apply()
-                             navigateTo("قيام_إنهاء")
-                         }
+                            navigateTo("قيام_إنهاء")
+                        }
                     )
                 }
             } else if (mainTab == "الإحصائيات") {
