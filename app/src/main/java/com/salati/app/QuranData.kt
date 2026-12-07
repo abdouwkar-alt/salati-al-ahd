@@ -485,26 +485,28 @@ fun QuranReaderSection(
                             title = { Text("الانتقال إلى موضع") },
                             text = {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedButton(
-                                        onClick = { pickerMenuExpanded = true },
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text(jumpSurah?.let { "${it.number}. ${it.name}" } ?: "اختر السورة")
-                                    }
-                                    DropdownMenu(
-                                        expanded = pickerMenuExpanded,
-                                        onDismissRequest = { pickerMenuExpanded = false },
-                                        modifier = Modifier.heightIn(max = 360.dp)
-                                    ) {
-                                        surahs.forEach { item ->
-                                            DropdownMenuItem(
-                                                text = { Text("${item.number}. ${item.name}") },
-                                                onClick = {
-                                                    jumpSurahNumber = item.number
-                                                    jumpAyahInput = "1"
-                                                    pickerMenuExpanded = false
-                                                }
-                                            )
+                                    Box {
+                                        OutlinedButton(
+                                            onClick = { pickerMenuExpanded = true },
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text(jumpSurah?.let { "${it.number}. ${it.name}" } ?: "اختر السورة")
+                                        }
+                                        DropdownMenu(
+                                            expanded = pickerMenuExpanded,
+                                            onDismissRequest = { pickerMenuExpanded = false },
+                                            modifier = Modifier.heightIn(max = 360.dp)
+                                        ) {
+                                            surahs.forEach { item ->
+                                                DropdownMenuItem(
+                                                    text = { Text("${item.number}. ${item.name}") },
+                                                    onClick = {
+                                                        jumpSurahNumber = item.number
+                                                        jumpAyahInput = "1"
+                                                        pickerMenuExpanded = false
+                                                    }
+                                                )
+                                            }
                                         }
                                     }
                                     OutlinedTextField(
