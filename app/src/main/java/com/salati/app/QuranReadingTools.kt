@@ -5,6 +5,7 @@ import android.media.MediaPlayer
 import android.media.PlaybackParams
 import android.os.Build
 import android.content.SharedPreferences
+import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -19,12 +20,38 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 
+private data class QuranReciterOption(val edition: String, val name: String, val style: String = "مرتل")
+
+private val quranReciterOptions = listOf(
+    QuranReciterOption("ar.alafasy", "مشاري راشد العفاسي"),
+    QuranReciterOption("ar.husary", "محمود خليل الحصري"),
+    QuranReciterOption("ar.minshawi", "محمد صديق المنشاوي"),
+    QuranReciterOption("ar.minshawimujawwad", "محمد صديق المنشاوي", "مجود"),
+    QuranReciterOption("ar.abdulbasit", "عبد الباسط عبد الصمد"),
+    QuranReciterOption("ar.abdulbasitmujawwad", "عبد الباسط عبد الصمد", "مجود"),
+    QuranReciterOption("ar.sudais", "عبد الرحمن السديس"),
+    QuranReciterOption("ar.shuraim", "سعود الشريم"),
+    QuranReciterOption("ar.ajamy", "أحمد بن علي العجمي"),
+    QuranReciterOption("ar.muhammadayoub", "محمد أيوب"),
+    QuranReciterOption("ar.hudhaify", "علي بن عبد الرحمن الحذيفي"),
+    QuranReciterOption("ar.muhammadjibreel", "محمد جبريل"),
+    QuranReciterOption("ar.parhizgar", "شهريار برهيزكار", "معلّم")
+)
+
 @Composable
 fun QuranAyahAudioControls(
     globalAyahNumber: Int,
     foreground: Color,
     accent: Color
 ) {
+    val context = LocalContext.current
+    val audioPrefs = remember { context.getSharedPreferences("quran_audio_settings", Context.MODE_PRIVATE) }
+    var selectedEdition by remember {
+        mutableStateOf(audioPrefs.getString("selected_reciter", "ar.alafasy") ?: "ar.alafasy")
+    }
+    var reciterMenuExpanded by remember { mutableStateOf(false) }
+    val selectedReciter = quranReciterOptions.firstOrNull { it.edition == selectedEdition }
+        ?: quranReciterOptions.first()
     var player by remember(globalAyahNumber) { mutableStateOf<MediaPlayer?>(null) }
     var preparing by remember(globalAyahNumber) { mutableStateOf(false) }
     var playing by remember(globalAyahNumber) { mutableStateOf(false) }
@@ -85,7 +112,7 @@ fun QuranAyahAudioControls(
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build()
             )
-            media.setDataSource("https://cdn.islamic.network/quran/audio/64/ar.alafasy/$globalAyahNumber.mp3")
+            media.setDataSource("https://cdn.islamic.network/quran/audio/64/$selectedEdition/$globalAyahNumber.mp3")
             media.setOnPreparedListener { ready ->
                 try {
                     applySpeed(ready)
@@ -188,8 +215,44 @@ fun QuranAyahAudioControls(
                 )
             }
         }
+        Box(Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = { reciterMenuExpanded = true },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = foreground)
+            ) {
+                Text("القارئ: ${selectedReciter.name} (${selectedReciter.style})")
+            }
+            DropdownMenu(
+                expanded = reciterMenuExpanded,
+                onDismissRequest = { reciterMenuExpanded = false },
+                modifier = Modifier.heightIn(max = 360.dp)
+            ) {
+                quranReciterOptions.forEach { option ->
+                    DropdownMenuItem(
+                        text = {
+                            Column {
+                                Text(option.name)
+                                if (option.style != "مرتل") {
+                                    Text(option.style, style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        },
+                        onClick = {
+                            if (selectedEdition != option.edition) {
+                                releasePlayer()
+                                selectedEdition = option.edition
+                                audioPrefs.edit().putString("selected_reciter", option.edition).apply()
+                                message = null
+                            }
+                            reciterMenuExpanded = false
+                        }
+                    )
+                }
+            }
+        }
         Text(
-            "تلاوة الشيخ مشاري العفاسي — مصدر الصوت: AlQuran Cloud",
+            "مصدر التلاوات: AlQuran Cloud. يلزم اتصال بالإنترنت.",
             color = foreground.copy(alpha = 0.65f),
             style = MaterialTheme.typography.labelSmall
         )
