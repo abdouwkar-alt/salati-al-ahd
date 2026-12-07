@@ -144,6 +144,7 @@ fun QuranReaderSection(
     var readerOpen by remember { mutableStateOf(false) }
     var readingTheme by remember { mutableStateOf(prefs.getString("qiyam_reader_theme", "dark") ?: "dark") }
     var showReadingHelp by remember { mutableStateOf(false) }
+    var showReaderTools by remember { mutableStateOf(false) }
     var showAyahReflection by remember { mutableStateOf(false) }
     var showPositionPicker by remember { mutableStateOf(false) }
     var jumpSurahNumber by remember { mutableIntStateOf(selectedNumber) }
@@ -455,36 +456,44 @@ fun QuranReaderSection(
                             style = MaterialTheme.typography.labelSmall,
                             textAlign = TextAlign.Center
                         )
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        TextButton(
+                            onClick = { showReaderTools = !showReaderTools },
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            OutlinedButton(
-                                onClick = { showReadingHelp = true },
-                                modifier = Modifier.weight(1f)
-                            ) { Text("مساعدة القراءة") }
-                            OutlinedButton(
-                                onClick = { showAyahReflection = true },
-                                modifier = Modifier.weight(1f)
-                            ) { Text("تدبّر الآية") }
+                            Text(if (showReaderTools) "إخفاء أدوات القراءة" else "أدوات القراءة", color = accent)
                         }
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            TextButton(
-                                onClick = {
-                                    if (fontSizeSp > 28f) fontSizeSp -= 2f
-                                    prefs.edit().putFloat("qiyam_reader_font_size", fontSizeSp).apply()
-                                }
-                            ) { Text("أ−", color = accent) }
-                            Text("حجم الخط", color = pageForeground, modifier = Modifier.padding(top = 10.dp))
-                            TextButton(
-                                onClick = {
-                                    if (fontSizeSp < 48f) fontSizeSp += 2f
-                                    prefs.edit().putFloat("qiyam_reader_font_size", fontSizeSp).apply()
-                                }
-                            ) { Text("أ+", color = accent) }
+                        if (showReaderTools) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = { showReadingHelp = true },
+                                    modifier = Modifier.weight(1f)
+                                ) { Text("مساعدة القراءة") }
+                                OutlinedButton(
+                                    onClick = { showAyahReflection = true },
+                                    modifier = Modifier.weight(1f)
+                                ) { Text("تدبّر الآية") }
+                            }
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                TextButton(
+                                    onClick = {
+                                        fontSizeSp = (fontSizeSp - 2f).coerceAtLeast(28f)
+                                        prefs.edit().putFloat("qiyam_reader_font_size", fontSizeSp).apply()
+                                    }
+                                ) { Text("أ−", color = accent) }
+                                Text("حجم الخط", color = pageForeground, modifier = Modifier.padding(top = 10.dp))
+                                TextButton(
+                                    onClick = {
+                                        fontSizeSp = (fontSizeSp + 2f).coerceAtMost(48f)
+                                        prefs.edit().putFloat("qiyam_reader_font_size", fontSizeSp).apply()
+                                    }
+                                ) { Text("أ+", color = accent) }
+                            }
                         }
                     }
                     if (showReadingHelp) QuranReadingHelpDialog { showReadingHelp = false }
