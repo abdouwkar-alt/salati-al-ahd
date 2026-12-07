@@ -31,7 +31,6 @@ fun QuranAyahAudioControls(
     var playing by remember(globalAyahNumber) { mutableStateOf(false) }
     var message by remember(globalAyahNumber) { mutableStateOf<String?>(null) }
     var repeatCount by remember { mutableIntStateOf(1) }
-    var repeatsLeft by remember(globalAyahNumber) { mutableIntStateOf(1) }
     var slowPlayback by remember { mutableStateOf(false) }
 
     fun releasePlayer() {
@@ -79,7 +78,7 @@ fun QuranAyahAudioControls(
         val media = MediaPlayer()
         player = media
         preparing = true
-        repeatsLeft = repeatCount
+        var remainingRepetitions = repeatCount
         try {
             media.setAudioAttributes(
                 AudioAttributes.Builder()
@@ -100,8 +99,8 @@ fun QuranAyahAudioControls(
                 }
             }
             media.setOnCompletionListener { completed ->
-                if (repeatsLeft > 1) {
-                    repeatsLeft -= 1
+                if (remainingRepetitions > 1) {
+                    remainingRepetitions -= 1
                     try {
                         completed.seekTo(0)
                         completed.start()
