@@ -32,7 +32,6 @@ fun QiyamTrackerScreen(prefs: SharedPreferences, refreshToken: Int = 0) {
         Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text("جلساتك المسجلة", color = WorshipGreen, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
-                Text("عدد الجلسات المسجلة: ${sessions.size}")
                 if (recent.isEmpty()) Text("لم تسجل جلسات بعد.")
                 recent.forEach { entry ->
                     HorizontalDivider()
