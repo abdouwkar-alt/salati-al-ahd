@@ -1,6 +1,5 @@
 package com.salati.app
 
-import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.PlaybackParams
