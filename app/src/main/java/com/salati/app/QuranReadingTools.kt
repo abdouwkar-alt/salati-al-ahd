@@ -213,10 +213,7 @@ fun QuranReadingHelpDialog(onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text("طريقة بسيطة للتدرّب", fontWeight = FontWeight.Bold, color = Color(0xFF164B3A))
-                Text("١. استمع إلى الآية كاملة مرة.
-٢. أعد الاستماع مع متابعة الكلمات بعينك.
-٣. اختر تكرار الآية ثلاث مرات، ثم حاول قراءتها بهدوء.
-٤. لا تستعجل؛ قف عند موضع يصعب عليك وصحّح النطق بالتلقي.")
+                Text("١. استمع إلى الآية كاملة مرة.\n٢. أعد الاستماع مع متابعة الكلمات بعينك.\n٣. اختر تكرار الآية ثلاث مرات، ثم حاول قراءتها بهدوء.\n٤. لا تستعجل؛ قف عند موضع يصعب عليك وصحّح النطق بالتلقي.")
                 HorizontalDivider()
                 Text("مفاتيح أولية في التجويد", fontWeight = FontWeight.Bold, color = Color(0xFF164B3A))
                 Text("الغُنّة", fontWeight = FontWeight.SemiBold)
