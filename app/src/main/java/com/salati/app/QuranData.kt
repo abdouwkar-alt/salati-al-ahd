@@ -326,6 +326,32 @@ fun QuranReaderSection(
                                 }
                             }
                         }
+                        val selectedAyahData = current.ayahs.firstOrNull { it.number == selectedAyah }
+                        if (selectedAyahData != null) {
+                            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE5EBDD))) {
+                                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("مساعدة للآية المحددة", color = Color(0xFF164B3A), fontWeight = FontWeight.Bold)
+                                    QuranAyahAudioControls(
+                                        globalAyahNumber = quranGlobalAyahIndex(current.number, selectedAyahData.number),
+                                        foreground = Color(0xFF164B3A),
+                                        accent = Color(0xFF164B3A)
+                                    )
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        OutlinedButton(
+                                            onClick = { showReadingHelp = true },
+                                            modifier = Modifier.weight(1f)
+                                        ) { Text("مساعدة القراءة") }
+                                        OutlinedButton(
+                                            onClick = { showAyahReflection = true },
+                                            modifier = Modifier.weight(1f)
+                                        ) { Text("تدبّر الآية") }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
                 Text(
@@ -548,6 +574,19 @@ fun QuranReaderSection(
                     }
                 }
             }
+        }
+    }
+    if (!verseByVerse && showReadingHelp) QuranReadingHelpDialog { showReadingHelp = false }
+    if (!verseByVerse && showAyahReflection) {
+        val selectedSurahForNote = surahs.firstOrNull { it.number == selectedNumber }
+        val selectedAyahForNote = selectedSurahForNote?.ayahs?.firstOrNull { it.number == selectedAyah }
+        if (selectedSurahForNote != null && selectedAyahForNote != null) {
+            QuranAyahReflectionDialog(
+                prefs = prefs,
+                surahNumber = selectedSurahForNote.number,
+                surahName = selectedSurahForNote.name,
+                ayahNumber = selectedAyahForNote.number
+            ) { showAyahReflection = false }
         }
     }
 
